@@ -1,0 +1,70 @@
+name: Release Fazelib
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+          - os: macos-latest
+            target: aarch64-apple-darwin
+          - os: macos-latest
+            target: x86_64-apple-darwin
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Build portable binary (Windows)
+        if: matrix.os == 'windows-latest'
+        run: |
+          cargo build --release --target ${{ matrix.target }}
+          mkdir -p dist
+          cp target/${{ matrix.target }}/release/fazelib.exe dist/Fazelib-v1.0-windows-portable.exe
+
+      - name: Build Tauri bundle
+        run: cargo tauri build --target ${{ matrix.target }}
+
+      - name: Stage release assets (macOS)
+        if: matrix.os == 'macos-latest'
+        run: |
+          mkdir -p dist
+          find target/${{ matrix.target }}/release/bundle/dmg -name "*.dmg" -exec cp {} dist/Fazelib-v1.0-${{ matrix.target }}.dmg \;
+          if [ -d "target/${{ matrix.target }}/release/bundle/macos/Fazelib.app" ]; then
+            tar -czf dist/Fazelib-v1.0-${{ matrix.target }}.app.tar.gz -C target/${{ matrix.target }}/release/bundle/macos Fazelib.app
+          fi
+
+      - name: Stage release assets (Windows installers)
+        if: matrix.os == 'windows-latest'
+        run: |
+          find target/${{ matrix.target }}/release/bundle/nsis -name "*.exe" -exec cp {} dist/Fazelib-v1.0-windows-setup.exe \; || true
+
+      - name: Upload Release Assets
+        uses: softprops/action-gh-release@v2
+        if: startsWith(github.ref, 'refs/tags/')
+        with:
+          files: dist/*
