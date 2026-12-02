@@ -4,10 +4,10 @@
 
 **Your cozy, editorial e-book sanctuary — search, grab, organize, and read without ever touching a terminal.**
 
-Built in **Rust + Tauri v2** for **Windows** and **macOS**, Fazelib brings together dual-library search (**Z-Library** + **Anna's Archive**), a built-in CLI companion, drag-and-drop shelf management, and a distraction-free e-book reader in one lightweight portable app.
+Built in **Rust + Tauri v2** for **Windows**, **macOS**, and **Linux**, Fazelib brings together dual-library search (**Z-Library** + **Anna's Archive**), a built-in CLI companion, drag-and-drop shelf management, and a distraction-free e-book reader in one lightweight portable app.
 
 ![Rust](https://img.shields.io/badge/Rust-Tauri%20v2-orange?logo=rust)
-![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS-blue)
+![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-blue)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 </div>
@@ -58,6 +58,7 @@ Automatic cover extraction for local & downloaded books, drag-and-drop import, c
 Grab the latest **`v1.0`** build from [Releases](https://github.com/kopykatA/Fazelib/releases/tag/v1.0):
 - **Windows:** `Fazelib-v1.0-windows-portable.exe` (or `Fazelib-v1.0-windows-setup.exe`)
 - **macOS:** `Fazelib-v1.0-aarch64-apple-darwin.dmg` (Apple Silicon) or `Fazelib-v1.0-x86_64-apple-darwin.dmg` (Intel)
+- **Linux:** `Fazelib-v1.0-linux-x86_64` (portable binary), `.AppImage`, `.deb`, `.rpm`, or build locally via `packaging/arch/PKGBUILD` on Arch/CachyOS
 
 ### 2. Install the CLI Engines (or click **Install** inside Fazelib's Setup tab)
 
@@ -79,6 +80,18 @@ brew install heartleo/tap/zlib-cli
 curl -fsSL https://github.com/meurz/annas-archive-cli/releases/download/v0.2.0rc5/install.sh | ANNA_VERSION=v0.2.0rc5 sh
 ```
 
+**Linux (Shell):**
+```sh
+# Z-Library CLI (installs into ~/.local/bin without sudo)
+mkdir -p "$HOME/.local/bin"
+curl -fsSL https://raw.githubusercontent.com/heartleo/zlib/main/install.sh | ZLIB_INSTALL_DIR="$HOME/.local/bin" sh
+
+# Anna's Archive CLI (installs into ~/.local/bin; on glibc >= 2.41 distros like Arch/CachyOS, Fazelib falls back to the pure-Python wheel automatically)
+curl -fsSL https://github.com/meurz/annas-archive-cli/releases/download/v0.2.0rc5/install.sh | ANNA_VERSION=v0.2.0rc5 sh
+# Or install the wheel directly:
+pipx install https://github.com/meurz/annas-archive-cli/releases/download/v0.2.0rc5/annas_archive_cli-0.2.0rc5-py3-none-any.whl
+```
+
 ### 3. Sign in to Z-Library (Optional—Anna's Archive works with no account!)
 Click the status pill in the top-right corner → **Run `zlib doctor`** → pick a working mirror → sign in with your Z-Library account.
 
@@ -88,14 +101,23 @@ Click the status pill in the top-right corner → **Run `zlib doctor`** → pick
 
 Requires [Rust](https://rustup.rs/) (and platform WebView deps for Tauri v2):
 
+- **Arch / CachyOS:** `sudo pacman -S webkit2gtk-4.1 gtk3 libsoup3 pkgconf xdg-utils`
+- **Debian / Ubuntu:** `sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev librsvg2-dev patchelf libssl-dev xdg-utils`
+- **Fedora:** `sudo dnf install webkit2gtk4.1-devel gtk3-devel libsoup3-devel librsvg2-devel openssl-devel xdg-utils`
+
 ```sh
 git clone https://github.com/kopykatA/Fazelib.git
 cd Fazelib
 cargo build --release
 ```
 
-- Portable binary output: `target/release/fazelib.exe` (Windows) / `target/release/fazelib` (macOS)
-- Full installers / `.dmg` / `.app`: `cargo tauri build` (automated for both Windows & macOS in [`.github/workflows/release.yml`](.github/workflows/release.yml))
+- Portable binary output: `target/release/fazelib.exe` (Windows) / `target/release/fazelib` (macOS & Linux)
+- One-click user install on Linux (binary + XDG `.desktop` launcher + icon + `zlib`/`anna` CLIs):
+  ```sh
+  ./target/release/fazelib --install --no-ui
+  ```
+- Arch / CachyOS package: `cd packaging/arch && makepkg -si`
+- Full installers / `.dmg` / `.app` / `.AppImage` / `.deb` / `.rpm`: `cargo tauri build` (automated for Windows, macOS & Linux in [`.github/workflows/release.yml`](.github/workflows/release.yml))
 
 ---
 

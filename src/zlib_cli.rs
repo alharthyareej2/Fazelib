@@ -29,6 +29,7 @@ pub struct ZlibStatus {
 }
 
 pub fn new_hidden_command(program: &str) -> Command {
+    #[allow(unused_mut)]
     let mut cmd = Command::new(program);
     #[cfg(windows)]
     {
@@ -75,6 +76,28 @@ pub fn find_zlib_executable() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     {
         for candidate in ["/opt/homebrew/bin/zlib", "/usr/local/bin/zlib"] {
+            let p = PathBuf::from(candidate);
+            if p.is_file() {
+                return Some(p);
+            }
+        }
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        if let Some(home) = dirs::home_dir() {
+            for rel in [".local/bin/zlib", ".cargo/bin/zlib"] {
+                let p = home.join(rel);
+                if p.is_file() {
+                    return Some(p);
+                }
+            }
+        }
+        for candidate in [
+            "/usr/local/bin/zlib",
+            "/usr/bin/zlib",
+            "/home/linuxbrew/.linuxbrew/bin/zlib",
+        ] {
             let p = PathBuf::from(candidate);
             if p.is_file() {
                 return Some(p);
@@ -133,7 +156,12 @@ pub fn status() -> ZlibStatus {
     let (pm_name, pm_avail) = ("winget".to_string(), which::which("winget").is_ok());
     #[cfg(target_os = "macos")]
     let (pm_name, pm_avail) = ("brew".to_string(), which::which("brew").is_ok());
-    #[cfg(all(not(windows), not(target_os = "macos")))]
+    #[cfg(target_os = "linux")]
+    let (pm_name, pm_avail) = (
+        "curl".to_string(),
+        which::which("curl").is_ok() && which::which("sh").is_ok(),
+    );
+    #[cfg(all(not(windows), not(target_os = "macos"), not(target_os = "linux")))]
     let (pm_name, pm_avail) = ("sh".to_string(), false);
 
     match find_zlib_executable() {
@@ -171,7 +199,7 @@ pub fn run_raw(args: &[String], cwd: Option<&Path>) -> CmdResult {
             ok: false,
             code: 127,
             stdout: String::new(),
-            stderr: "zlib CLI is not installed. Click 'Install zlib' in Setup or run `winget install --id heartleo.zlib --exact` (Windows) / `brew install heartleo/tap/zlib-cli` (macOS).".to_string(),
+            stderr: "zlib CLI is not installed. Click 'Install / Check zlib' in Setup or install heartleo/zlib: `winget install --id heartleo.zlib --exact` (Windows), `brew install heartleo/tap/zlib-cli` (macOS), or `curl -fsSL https://raw.githubusercontent.com/heartleo/zlib/main/install.sh | ZLIB_INSTALL_DIR=\"$HOME/.local/bin\" sh` (Linux).".to_string(),
             data: None,
         };
     };
@@ -227,7 +255,22 @@ pub fn install_zlib() -> CmdResult {
         };
     }
 
-    #[cfg(all(not(windows), not(target_os = "macos")))]
+    #[cfg(target_os = "linux")]
+    {
+        if which::which("curl").is_err() {
+            return CmdResult {
+                ok: false,
+                code: 127,
+                stdout: String::new(),
+                stderr: "curl is required to install zlib CLI. Install curl or download zlib from https://github.com/heartleo/zlib/releases/latest".to_string(),
+                data: None,
+            };
+        }
+        let sh_cmd = r#"mkdir -p "$HOME/.local/bin" && curl -fsSL https://raw.githubusercontent.com/heartleo/zlib/main/install.sh | ZLIB_INSTALL_DIR="$HOME/.local/bin" sh"#;
+        return run_process("sh", &["-c".into(), sh_cmd.into()], None);
+    }
+
+    #[cfg(all(not(windows), not(target_os = "macos"), not(target_os = "linux")))]
     {
         CmdResult {
             ok: false,
@@ -249,6 +292,12 @@ pub fn run_terminal_command(command_line: &str, cwd: Option<&Path>) -> CmdResult
             stderr: "Empty command.".to_string(),
             data: None,
         };
+    }
+    if trimmed.eq_ignore_ascii_case("install-zlib") {
+        return install_zlib();
+    }
+    if trimmed.eq_ignore_ascii_case("install-anna") {
+        return crate::anna_cli::install_anna();
     }
     let mut tokens = split_shell_args(trimmed);
     if tokens

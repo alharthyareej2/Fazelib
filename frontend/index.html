@@ -207,7 +207,7 @@
         <button class="preset-btn" data-cmd="config">zlib config</button>
         <button class="preset-btn" data-cmd="anna doctor">anna doctor</button>
         <button class="preset-btn" data-cmd="anna --version">anna --version</button>
-        <button class="preset-btn accent" data-cmd="winget install --id heartleo.zlib --exact">winget install heartleo.zlib</button>
+        <button class="preset-btn accent" id="terminal-install-preset" data-cmd="install-zlib">install zlib CLI</button>
       </section>
 
       <form class="terminal-input-row" id="terminal-form">
@@ -274,20 +274,19 @@
       <div class="setup-grid">
         <article class="setup-card">
           <h3>PORTABLE INSTALLER &amp; SHORTCUT</h3>
-          <p>Installs <code>Fazelib.exe</code> to <code>%LOCALAPPDATA%\Fazelib</code>, ensures <code>heartleo.zlib</code> is installed via <code>winget</code>, and creates a Desktop &amp; Start Menu shortcut.</p>
+          <p id="setup-installer-desc">Installs Fazelib locally, ensures <code>heartleo/zlib</code> and <code>anna</code> CLIs are installed, and creates a desktop/application launcher shortcut.</p>
           <div class="setup-status" id="installer-status-box">Checking installation status...</div>
           <div class="card-actions">
             <button class="cta-btn" id="btn-run-installer">INSTALL &amp; CREATE SHORTCUT</button>
-            <button class="ghost-btn" id="btn-install-zlib-only">INSTALL / CHECK ZLIB</button>
+            <button class="ghost-btn" id="btn-install-zlib-only">INSTALL / CHECK CLIS</button>
           </div>
           <pre class="mini-log hidden" id="installer-log"></pre>
         </article>
 
         <article class="setup-card">
-          <h3>ZLIB CLI INSTALLATION ORDERS</h3>
-          <p>Fazelib wraps the official <code>heartleo/zlib</code> CLI. You can install or update it anytime via PowerShell or the Terminal tab:</p>
-          <pre class="code-box">winget install --id heartleo.zlib --exact
-zlib doctor
+          <h3>CLI INSTALLATION ORDERS</h3>
+          <p id="setup-cli-desc">Fazelib wraps the official <code>heartleo/zlib</code> and <code>meurz/annas-archive-cli</code> CLIs. You can install or update them anytime via your terminal:</p>
+          <pre class="code-box" id="setup-cli-commands">zlib doctor
 zlib login --domain https://z-lib.gd</pre>
           <div class="card-actions">
             <button class="ghost-btn" id="btn-open-login-modal">SIGN IN TO Z-LIBRARY</button>

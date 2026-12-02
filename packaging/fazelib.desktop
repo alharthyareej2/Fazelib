@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Fazelib
+GenericName=E-Book Library & Reader
+Comment=Cozy Z-Library, Anna's Archive & E-Book Reader
+Exec=/usr/bin/fazelib
+Icon=fazelib
+Terminal=false
+Categories=Office;Literature;Viewer;
+Keywords=ebook;epub;pdf;library;reader;zlib;annas-archive;
+StartupWMClass=fazelib
+StartupNotify=true
