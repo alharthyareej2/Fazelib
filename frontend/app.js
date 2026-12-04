@@ -647,6 +647,77 @@ async function openBookInReader(book) {
 }
 
 /* -------------------- Setup & Installer -------------------- */
+function applyPlatformCopy(os) {
+  const desc = $('#setup-installer-desc');
+  const cliDesc = $('#setup-cli-desc');
+  const cliCmds = $('#setup-cli-commands');
+  const termPreset = $('#terminal-install-preset');
+
+  if (os === 'linux') {
+    if (desc) {
+      desc.innerHTML =
+        'Installs <code>fazelib</code> to <code>~/.local/bin</code>, installs <code>heartleo/zlib</code> &amp; <code>anna</code> CLIs to <code>~/.local/bin</code>, and creates an XDG application launcher (<code>~/.local/share/applications/fazelib.desktop</code>).';
+    }
+    if (cliDesc) {
+      cliDesc.innerHTML =
+        'Fazelib wraps the official <code>heartleo/zlib</code> and <code>meurz/annas-archive-cli</code> CLIs. You can install or update them anytime in a Linux shell:';
+    }
+    if (cliCmds) {
+      cliCmds.textContent = [
+        'curl -fsSL https://raw.githubusercontent.com/heartleo/zlib/main/install.sh | ZLIB_INSTALL_DIR="$HOME/.local/bin" sh',
+        'curl -fsSL https://github.com/meurz/annas-archive-cli/releases/download/v0.2.0rc5/install.sh | ANNA_VERSION=v0.2.0rc5 sh',
+        'zlib doctor',
+        'zlib login --domain https://z-lib.gd',
+      ].join('\n');
+    }
+    if (termPreset) {
+      termPreset.dataset.cmd = 'install-zlib';
+      termPreset.textContent = 'install zlib CLI (Linux)';
+    }
+  } else if (os === 'macos') {
+    if (desc) {
+      desc.innerHTML =
+        'Links <code>Fazelib.app</code> to your Desktop and ensures <code>heartleo/zlib</code> (via Homebrew) and <code>anna</code> CLIs are installed.';
+    }
+    if (cliDesc) {
+      cliDesc.innerHTML =
+        'Fazelib wraps the official <code>heartleo/zlib</code> and <code>meurz/annas-archive-cli</code> CLIs. You can install or update them anytime via Terminal:';
+    }
+    if (cliCmds) {
+      cliCmds.textContent = [
+        'brew install heartleo/tap/zlib-cli',
+        'curl -fsSL https://github.com/meurz/annas-archive-cli/releases/download/v0.2.0rc5/install.sh | ANNA_VERSION=v0.2.0rc5 sh',
+        'zlib doctor',
+        'zlib login --domain https://z-lib.gd',
+      ].join('\n');
+    }
+    if (termPreset) {
+      termPreset.dataset.cmd = 'brew install heartleo/tap/zlib-cli';
+      termPreset.textContent = 'brew install zlib-cli';
+    }
+  } else {
+    if (desc) {
+      desc.innerHTML =
+        'Installs <code>Fazelib.exe</code> to <code>%LOCALAPPDATA%\\Fazelib</code>, ensures <code>heartleo.zlib</code> is installed via <code>winget</code>, and creates a Desktop &amp; Start Menu shortcut.';
+    }
+    if (cliDesc) {
+      cliDesc.innerHTML =
+        'Fazelib wraps the official <code>heartleo/zlib</code> CLI. You can install or update it anytime via PowerShell or the Terminal tab:';
+    }
+    if (cliCmds) {
+      cliCmds.textContent = [
+        'winget install --id heartleo.zlib --exact',
+        'zlib doctor',
+        'zlib login --domain https://z-lib.gd',
+      ].join('\n');
+    }
+    if (termPreset) {
+      termPreset.dataset.cmd = 'winget install --id heartleo.zlib --exact';
+      termPreset.textContent = 'winget install heartleo.zlib';
+    }
+  }
+}
+
 async function loadInstallerStatus() {
   const [inst, z, a] = await Promise.all([
     api('/api/installer/status'),
@@ -654,11 +725,12 @@ async function loadInstallerStatus() {
     api('/api/anna/status'),
   ]);
   const i = inst.installer || {};
+  applyPlatformCopy(i.os || 'unknown');
   $('#installer-status-box').textContent = [
     `OS: ${i.os || 'unknown'}`,
     `App Executable: ${i.current_executable || ''}`,
     `Installed Copy: ${i.installed_exe_exists ? 'Yes' : 'Not yet'} (${i.install_dir || ''})`,
-    `Desktop Shortcut: ${i.desktop_shortcut_exists ? 'Created' : 'Not yet'} (${i.desktop_shortcut_path || ''})`,
+    `Desktop Launcher: ${i.desktop_shortcut_exists ? 'Created' : 'Not yet'} (${i.desktop_shortcut_path || ''})`,
     `zlib CLI: ${z.installed ? `${z.version} (${z.path})` : 'Not installed'}`,
     `anna CLI: ${a.installed ? `${a.version} (${a.path})` : 'Not installed'}`,
   ].join('\n');
@@ -966,7 +1038,7 @@ async function init() {
     refreshStatus();
   });
 
-  await Promise.all([loadLibrary(), refreshStatus()]);
+  await Promise.all([loadLibrary(), refreshStatus(), loadInstallerStatus()]);
 }
 
 init();

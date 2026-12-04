@@ -21,12 +21,30 @@ jobs:
             target: aarch64-apple-darwin
           - os: macos-latest
             target: x86_64-apple-darwin
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
 
     runs-on: ${{ matrix.os }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install Linux Tauri dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            libgtk-3-dev \
+            build-essential \
+            curl \
+            wget \
+            file
 
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -46,8 +64,24 @@ jobs:
           mkdir -p dist
           cp target/${{ matrix.target }}/release/fazelib.exe dist/Fazelib-v1.0-windows-portable.exe
 
+      - name: Build portable binary (Linux)
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          cargo build --release --target ${{ matrix.target }}
+          mkdir -p dist
+          cp target/${{ matrix.target }}/release/fazelib dist/Fazelib-v1.0-linux-x86_64
+          chmod +x dist/Fazelib-v1.0-linux-x86_64
+
       - name: Build Tauri bundle
         run: cargo tauri build --target ${{ matrix.target }}
+
+      - name: Stage release assets (Linux)
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          mkdir -p dist
+          find target/${{ matrix.target }}/release/bundle/appimage -name "*.AppImage" -exec cp {} dist/Fazelib-v1.0-linux-x86_64.AppImage \; || true
+          find target/${{ matrix.target }}/release/bundle/deb -name "*.deb" -exec cp {} dist/Fazelib-v1.0-linux-amd64.deb \; || true
+          find target/${{ matrix.target }}/release/bundle/rpm -name "*.rpm" -exec cp {} dist/Fazelib-v1.0-linux-x86_64.rpm \; || true
 
       - name: Stage release assets (macOS)
         if: matrix.os == 'macos-latest'

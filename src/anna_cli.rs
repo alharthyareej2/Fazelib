@@ -38,6 +38,12 @@ pub fn find_anna_executable() -> Option<PathBuf> {
                 return Some(candidate);
             }
         }
+        for candidate in ["/usr/local/bin/anna", "/usr/bin/anna"] {
+            let p = PathBuf::from(candidate);
+            if p.is_file() {
+                return Some(p);
+            }
+        }
     }
 
     None
@@ -155,8 +161,63 @@ pub fn install_anna() -> CmdResult {
 
     #[cfg(not(windows))]
     {
+        if which::which("curl").is_err() {
+            return CmdResult {
+                ok: false,
+                code: 127,
+                stdout: String::new(),
+                stderr: "curl is required to install anna CLI. Install curl or download anna from https://github.com/meurz/annas-archive-cli/releases".to_string(),
+                data: None,
+            };
+        }
         let sh_cmd = "curl -fsSL https://github.com/meurz/annas-archive-cli/releases/download/v0.2.0rc5/install.sh | ANNA_VERSION=v0.2.0rc5 sh";
-        return run_process("sh", &["-c".into(), sh_cmd.into()], None);
+        let res = run_process("sh", &["-c".into(), sh_cmd.into()], None);
+        if res.ok {
+            return res;
+        }
+
+        // On Linux with glibc >= 2.41 (e.g. Arch/CachyOS/Fedora 42+), PyInstaller's bundled
+        // libpython can fail with "cannot enable executable stack". Fall back to the pure-Python wheel.
+        #[cfg(target_os = "linux")]
+        {
+            const WHEEL_URL: &str = "https://github.com/meurz/annas-archive-cli/releases/download/v0.2.0rc5/annas_archive_cli-0.2.0rc5-py3-none-any.whl";
+            if let Ok(uv) = which::which("uv") {
+                let fallback = run_process(
+                    &uv.to_string_lossy(),
+                    &["tool".into(), "install".into(), "--force".into(), WHEEL_URL.into()],
+                    None,
+                );
+                if fallback.ok {
+                    return fallback;
+                }
+            }
+            if let Ok(pipx) = which::which("pipx") {
+                let fallback = run_process(
+                    &pipx.to_string_lossy(),
+                    &["install".into(), "--force".into(), WHEEL_URL.into()],
+                    None,
+                );
+                if fallback.ok {
+                    return fallback;
+                }
+            }
+            if which::which("python3").is_ok() {
+                let venv_cmd = format!(
+                    "venv=\"${{XDG_DATA_HOME:-$HOME/.local/share}}/Fazelib/anna-venv\" && \
+                     python3 -m venv \"$venv\" && \
+                     \"$venv/bin/pip\" install --quiet --upgrade '{WHEEL_URL}' && \
+                     mkdir -p \"$HOME/.local/bin\" && \
+                     ln -sf \"$venv/bin/anna\" \"$HOME/.local/bin/anna\" && \
+                     \"$HOME/.local/bin/anna\" --version"
+                );
+                let fallback = run_process("sh", &["-c".into(), venv_cmd], None);
+                if fallback.ok {
+                    return fallback;
+                }
+            }
+        }
+
+        return res;
     }
 }
 

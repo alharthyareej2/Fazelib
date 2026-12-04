@@ -553,6 +553,15 @@ fn handle_request(mut req: Request, state: &StateManager, downloads: &Arc<Downlo
             {
                 let _ = std::process::Command::new("open").arg(&lib_dir).spawn();
             }
+            #[cfg(target_os = "linux")]
+            {
+                if std::process::Command::new("xdg-open").arg(&lib_dir).spawn().is_err() {
+                    let _ = std::process::Command::new("gio")
+                        .arg("open")
+                        .arg(&lib_dir)
+                        .spawn();
+                }
+            }
             respond_json(req, 200, &json!({"ok": true}));
         }
         (Method::Post, "/api/library/delete") => {
